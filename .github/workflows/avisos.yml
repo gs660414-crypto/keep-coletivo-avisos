@@ -30,8 +30,6 @@ jobs:
       - name: Conferir notas novas e avisar
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
-          VAPID_PUBLICA: ${{ secrets.VAPID_PUBLICA }}
-          VAPID_PRIVADA: ${{ secrets.VAPID_PRIVADA }}
         run: node avisar.mjs
       - name: Manter o robô ligado
         # Em repositório público o GitHub desliga os horários agendados depois de 60 dias

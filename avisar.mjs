@@ -4,8 +4,9 @@
 // - Nota privada nunca gera aviso.
 // - Quem escreveu a nota não recebe o próprio aviso.
 // - Só notas escritas no site (importação do Keep não dispara aviso).
-// Segredos (variáveis de ambiente): FIREBASE_SERVICE_ACCOUNT (JSON da chave de serviço),
-// VAPID_PUBLICA e VAPID_PRIVADA (par de chaves dos avisos).
+// Único segredo (variável de ambiente): FIREBASE_SERVICE_ACCOUNT (JSON da chave de serviço).
+// O par de chaves dos avisos (VAPID) é criado pelo próprio robô na primeira vez:
+// a privada fica em robo/vapid (nenhum membro lê) e a pública em config/avisos (o site lê).
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
 import webpush from "web-push";
@@ -13,14 +14,28 @@ import webpush from "web-push";
 const SITE = "https://keep-coletivo.web.app/";
 const FOLGA_MS = 15 * 60 * 1000; // procura um pouco para trás (relógio do celular adiantado/atrasado)
 
-const { FIREBASE_SERVICE_ACCOUNT, VAPID_PUBLICA, VAPID_PRIVADA } = process.env;
-if (!FIREBASE_SERVICE_ACCOUNT || !VAPID_PUBLICA || !VAPID_PRIVADA) {
-  console.error("Faltam segredos: FIREBASE_SERVICE_ACCOUNT, VAPID_PUBLICA ou VAPID_PRIVADA.");
+const { FIREBASE_SERVICE_ACCOUNT } = process.env;
+if (!FIREBASE_SERVICE_ACCOUNT) {
+  console.error("Falta o segredo FIREBASE_SERVICE_ACCOUNT (chave de serviço do Firebase).");
   process.exit(1);
 }
 initializeApp({ credential: cert(JSON.parse(FIREBASE_SERVICE_ACCOUNT)) });
 const db = getFirestore();
-webpush.setVapidDetails("mailto:avisos@keep-coletivo.web.app", VAPID_PUBLICA, VAPID_PRIVADA);
+
+async function chavesDosAvisos() {
+  const ref = db.doc("robo/vapid");
+  let k = (await ref.get()).data();
+  if (!k?.publica || !k?.privada) {
+    const novo = webpush.generateVAPIDKeys();
+    k = { publica: novo.publicKey, privada: novo.privateKey, criadoEm: Date.now() };
+    await ref.set(k);
+    console.log("Par de chaves dos avisos criado.");
+  }
+  // O site lê a chave pública daqui para cadastrar os aparelhos.
+  const pub = db.doc("config/avisos");
+  if ((await pub.get()).data()?.vapid !== k.publica) await pub.set({ vapid: k.publica });
+  return k;
+}
 
 // Mesmo filtro do site: esconde o que parece senha, token ou número de cartão.
 function ocultarSegredos(t) {
@@ -38,6 +53,8 @@ function resumo(n) {
 }
 
 async function main() {
+  const k = await chavesDosAvisos();
+  webpush.setVapidDetails("mailto:avisos@keep-coletivo.web.app", k.publica, k.privada);
   const estadoRef = db.doc("robo/avisos");
   const estado = (await estadoRef.get()).data();
   const agora = Date.now();

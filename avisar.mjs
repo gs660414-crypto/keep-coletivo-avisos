@@ -72,6 +72,18 @@ async function main() {
   console.log(`Notas novas da equipe: ${novas.length}`);
   const cadastrados = (await db.collection("avisosPush").get()).docs;
   console.log(`Aparelhos com avisos ligados: ${cadastrados.length} (de ${new Set(cadastrados.map(a => a.data().uid)).size} pessoa(s)): ${cadastrados.map(a => a.data().aparelho).join(", ") || "nenhum"}`);
+  // Teste pedido pelo botão "Testar aviso" do site (últimos 10 minutos, uma vez por pedido).
+  for (const ap of cadastrados) {
+    const a = ap.data();
+    if (!a.testeEm || agora - a.testeEm > 10 * 60 * 1000 || (a.testeFeito || 0) >= a.testeEm) continue;
+    try {
+      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } },
+        JSON.stringify({ title: "Teste do Keep coletivo", body: "Se você está vendo isto, os avisos de nota nova chegam neste aparelho. ✅", url: SITE, tag: "teste" }),
+        { TTL: 600, urgency: "high" });
+      console.log(`Aviso de teste enviado para ${a.aparelho}.`);
+    } catch (e) { console.error(`Teste falhou para ${a.aparelho}:`, e.statusCode || "", e.body || e.message); }
+    await ap.ref.update({ testeFeito: agora });
+  }
   if (!novas.length) {
     await estadoRef.update({ conferidoEm: agora });
     return;
@@ -97,7 +109,7 @@ async function main() {
       tag: um ? "nota-" + um.id : "notas-novas"
     };
     try {
-      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify(corpo), { TTL: 6 * 3600, urgency: "normal" });
+      await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify(corpo), { TTL: 6 * 3600, urgency: "high" });
       enviados++;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) { await ap.ref.delete(); removidos++; }

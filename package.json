@@ -1,0 +1,10 @@
+{
+  "name": "robo-avisos-keep-coletivo",
+  "private": true,
+  "type": "module",
+  "description": "Confere se entrou nota nova no Keep coletivo e avisa a equipe (Web Push).",
+  "dependencies": {
+    "firebase-admin": "13.10.0",
+    "web-push": "3.6.7"
+  }
+}

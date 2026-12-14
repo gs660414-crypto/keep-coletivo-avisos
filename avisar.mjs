@@ -70,6 +70,8 @@ async function main() {
     .filter(n => n.privada === false && n.origem === "site" && !avisadas.has(n.id))
     .sort((a, b) => a.criadoEm - b.criadoEm);
   console.log(`Notas novas da equipe: ${novas.length}`);
+  const cadastrados = (await db.collection("avisosPush").get()).docs;
+  console.log(`Aparelhos com avisos ligados: ${cadastrados.length} (de ${new Set(cadastrados.map(a => a.data().uid)).size} pessoa(s)): ${cadastrados.map(a => a.data().aparelho).join(", ") || "nenhum"}`);
   if (!novas.length) {
     await estadoRef.update({ conferidoEm: agora });
     return;
@@ -79,10 +81,9 @@ async function main() {
   for (const d of (await db.collection("membros").get()).docs) membros[d.id] = d.data();
   const nome = id => (membros[id]?.nome || "Um colega").split(" ")[0];
 
-  const aparelhos = (await db.collection("avisosPush").get()).docs;
-  const pessoas = new Set(aparelhos.map(a => a.data().uid));
+  const aparelhos = cadastrados;
   const autores = new Set(novas.map(n => n.autorId));
-  console.log(`Aparelhos com avisos ligados: ${aparelhos.length} (de ${pessoas.size} pessoa(s)). Autores das notas novas: ${autores.size}. Aparelhos dos próprios autores (não recebem): ${aparelhos.filter(a => autores.has(a.data().uid) && novas.every(n => n.autorId === a.data().uid)).length}.`);
+  console.log(`Autores das notas novas: ${[...autores].map(nome).join(", ")}. Aparelhos que são só dos autores (não recebem o próprio aviso): ${aparelhos.filter(a => novas.every(n => n.autorId === a.data().uid)).length}.`);
   let enviados = 0, removidos = 0, falhas = 0;
   for (const ap of aparelhos) {
     const a = ap.data();

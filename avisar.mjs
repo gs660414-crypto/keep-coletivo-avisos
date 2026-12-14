@@ -90,7 +90,7 @@ async function main() {
       title: um ? `Nota nova de ${nome(um.autorId)}` : `${paraEle.length} notas novas no Keep coletivo`,
       body: um ? resumo(um) : paraEle.slice(-3).map(n => `${nome(n.autorId)}: ${curto(resumo(n), 60)}`).join("\n"),
       url: SITE,
-      tag: "nota-nova"
+      tag: um ? "nota-" + um.id : "notas-novas"
     };
     try {
       await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, JSON.stringify(corpo), { TTL: 6 * 3600, urgency: "normal" });

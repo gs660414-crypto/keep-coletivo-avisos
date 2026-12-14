@@ -80,6 +80,9 @@ async function main() {
   const nome = id => (membros[id]?.nome || "Um colega").split(" ")[0];
 
   const aparelhos = (await db.collection("avisosPush").get()).docs;
+  const pessoas = new Set(aparelhos.map(a => a.data().uid));
+  const autores = new Set(novas.map(n => n.autorId));
+  console.log(`Aparelhos com avisos ligados: ${aparelhos.length} (de ${pessoas.size} pessoa(s)). Autores das notas novas: ${autores.size}. Aparelhos dos próprios autores (não recebem): ${aparelhos.filter(a => autores.has(a.data().uid) && novas.every(n => n.autorId === a.data().uid)).length}.`);
   let enviados = 0, removidos = 0, falhas = 0;
   for (const ap of aparelhos) {
     const a = ap.data();

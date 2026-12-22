@@ -4,6 +4,9 @@ Confere a cada 5 minutos se um colega adicionou uma nota nova da equipe no
 [Keep coletivo](https://keep-coletivo.web.app) e manda um aviso (notificação)
 para os aparelhos de quem ligou os avisos no site.
 
+- Também sincroniza a agenda de cada técnico com o Google Agenda dele (`agenda.mjs`), para
+  quem ligou no site, e manda o lembrete 1 dia e 1 hora antes de cada agendamento.
+  Os registros deste robô são públicos: ele só escreve contagens, nunca nomes ou títulos.
 - Nota privada nunca gera aviso, e quem escreveu não recebe o próprio aviso.
 - Nenhum dado da equipe fica neste repositório. A chave de acesso ao banco fica no segredo
   `FIREBASE_SERVICE_ACCOUNT` do GitHub (Settings → Secrets and variables → Actions).

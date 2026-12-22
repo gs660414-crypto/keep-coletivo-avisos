@@ -31,6 +31,13 @@ jobs:
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node avisar.mjs
+      - name: Sincronizar agendas com o Google e mandar lembretes
+        # Roda mesmo se os avisos falharem; um problema aqui não para os avisos.
+        if: always()
+        continue-on-error: true
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node agenda.mjs
       - name: Manter o robô ligado
         # Em repositório público o GitHub desliga os horários agendados depois de 60 dias
         # sem nenhuma mudança. Religar a cada execução evita isso.
